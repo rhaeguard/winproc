@@ -1,0 +1,17 @@
+[
+    {
+        "directory": "C:\\Programming\\winproc",
+        "arguments": [
+            "gcc",
+            "native.c",
+            "-g",
+            "-std=c99",
+            "-Wall",
+            "-Iexternal/raylib/src",
+            "-IC:\\DevelopmentSetup\\lean-4.37.1-windows\\include",
+            "-o",
+            "out"
+        ],
+        "file": "native.c"
+    }
+]
