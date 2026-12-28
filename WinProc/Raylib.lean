@@ -22,6 +22,11 @@ def Raylib.RGBA.make (r : UInt32) (g : UInt32) (b : UInt32) (a : UInt32) : Rayli
   let v := r <<< 24 ||| g <<< 16 ||| b <<< 8 ||| a
   v
 
+def Raylib.RGBA.alpha (v : Raylib.RGBA) (a : UInt8) : Raylib.RGBA :=
+  let mask := (~~~0 : UInt32) <<< 8
+  let v := (v &&& mask) ||| a.toUInt32
+  v
+
 -- colors
 def Raylib.BLACK : Raylib.RGBA := Raylib.RGBA.make 0 0 0 255
 def Raylib.WHITE : Raylib.RGBA := Raylib.RGBA.make 255 255 255 255
