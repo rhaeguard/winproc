@@ -69,15 +69,33 @@ def calcBounds (pct : Float) (bounds : Raylib.Rect) (isVertical : Bool) : (Rayli
     let botB := (Raylib.Rect.mk bounds.x (bounds.y + topHeight) bounds.w (bounds.h - topHeight))
     (topB, botB)
 
+def Raylib.Rect.flip (r : Raylib.Rect) : Raylib.Rect := (Raylib.Rect.mk r.x r.y r.h r.w)
+
+partial def findBestFontSize (text : String) (fontSize : Float) (bounds : Raylib.Rect) : IO Float := do
+  let v <- Raylib.MeasureText text fontSize 1.0
+  let (w, h) := (v.x, v.y)
+
+  let noFit := w > bounds.w || h > bounds.h
+
+  match noFit with
+  | true => if fontSize > 5 then findBestFontSize text (fontSize * 0.9) bounds else return fontSize
+  | false => return fontSize
+
+def drawSpecializedText (p : Process) (bounds : Raylib.Rect) : IO Unit := do
+    let color : Raylib.RGBA := (hash p.name).toUInt32
+    Raylib.DrawRectangle bounds color
+
+    let (rect, flipped) := if bounds.w > bounds.h then (bounds, false) else (bounds.flip, true)
+    let fontSize <- findBestFontSize p.name 200 rect
+
+    match flipped with
+    | true => Raylib.DrawTextPro p.name (bounds.x + bounds.w) bounds.y 0 0 90 fontSize 1.0 Raylib.WHITE
+    | false => Raylib.DrawTextPro p.name bounds.x bounds.y 0 0 0 fontSize 1.0 Raylib.WHITE
+
 partial def treemapify (processes : List Process) (bounds : Raylib.Rect) (isVertical : Bool) : IO Unit := do
   match processes with
   | [] => pure ()
-  | [p] =>
-    let color : Raylib.RGBA := (hash p.name).toUInt32
-    let n ← IO.rand 1 100
-    if n > 50 then Raylib.DrawRectangle bounds color
-    else Raylib.DrawRectangle bounds color
-    Raylib.DrawText p.name (Raylib.Vec2.mk bounds.x bounds.y) Raylib.WHITE
+  | [p] => drawSpecializedText p bounds
   | ps =>
     let (left, right) := ps.splitAt (ps.length / 2)
     let (leftS, rightS) := (sumMems left, sumMems right)
@@ -90,7 +108,7 @@ partial def treemapify (processes : List Process) (bounds : Raylib.Rect) (isVert
 def main : IO Unit := do
   IO.setRandSeed 39
 
-  Raylib.InitWindow WINDOW_DEFAULT_WIDTH WINDOW_DEFAULT_HEIGHT "procs"
+  Raylib.InitWindow WINDOW_DEFAULT_WIDTH WINDOW_DEFAULT_HEIGHT "winproc"
 
   Raylib.SetTargetFPS 10
 
@@ -110,4 +128,3 @@ def main : IO Unit := do
     )
 
   Raylib.CloseWindow
-  (<- IO.getStdout).putStrLn "Goodbye."

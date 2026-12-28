@@ -9,6 +9,12 @@ extern lean_object* make_vec2(double x, double y);
 Font osFont;
 bool isFontLoaded = false;
 
+void loadDefaultFont() {
+    if (isFontLoaded) { return; }
+    osFont = LoadFontEx("C:/Windows/Fonts/Consola.ttf", 200, NULL, 0);
+    isFontLoaded = true;
+}
+
 Color get_color(uint32_t c) {
     uint8_t r = (c >> 24) & 0xFFu;
     uint8_t g = (c >> 16) & 0xFFu;
@@ -20,7 +26,7 @@ Color get_color(uint32_t c) {
 
 lean_obj_res raylib_InitWindow(uint32_t width, uint32_t height, b_lean_obj_arg title) {
     char const *title_cstr = lean_string_cstr(title);
-    SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_HIGHDPI);
     InitWindow(width, height, title_cstr);
     return lean_io_result_mk_ok(lean_box(0));
 }
@@ -74,10 +80,7 @@ lean_obj_res raylib_DrawTextEx(
     double spacing,
     uint32_t color
 ) {
-    if (!isFontLoaded) {
-        osFont = LoadFontEx("C:/Windows/Fonts/Consola.ttf", 32, NULL, 0);
-        isFontLoaded = true;
-    }
+    loadDefaultFont();
     char const *textV = lean_string_cstr(text);
     DrawTextEx(osFont, 
         textV, 
@@ -86,7 +89,44 @@ lean_obj_res raylib_DrawTextEx(
         spacing, 
         get_color(color)
     );
+    // DrawTextPro(Font font, const char *text, Vector2 position, Vector2 origin, float rotation, float fontSize, float spacing, Color tint)
     return lean_io_result_mk_ok(lean_box(0));
+}
+
+lean_obj_res raylib_DrawTextPro(
+    b_lean_obj_arg text,
+    double px,
+    double py,
+    double ox,
+    double oy,
+    double rotation, // in degrees
+    double fontSize,
+    double spacing,
+    uint32_t color
+) {
+    loadDefaultFont();
+    char const *textV = lean_string_cstr(text);
+    DrawTextPro(osFont, 
+        textV, 
+        (Vector2) {.x = px, .y = py},
+        (Vector2) {.x = ox, .y = oy},
+        rotation, 
+        fontSize, 
+        spacing, 
+        get_color(color)
+    );
+    return lean_io_result_mk_ok(lean_box(0));
+}
+
+lean_obj_res raylib_MeasureText(
+    b_lean_obj_arg text,
+    double fontSize,
+    double spacing
+) {
+    loadDefaultFont();
+    char const *textV = lean_string_cstr(text);
+    Vector2 v = MeasureTextEx(osFont, textV, fontSize, spacing);
+    return lean_io_result_mk_ok(make_vec2(v.x,v.y));
 }
 
 lean_obj_res raylib_GetMousePosition() {

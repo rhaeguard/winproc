@@ -59,7 +59,11 @@ opaque Raylib.GetMousePosition : IO Raylib.Vec2
 @[extern "raylib_GetScreenSize"]
 opaque Raylib.GetScreenSize : IO Raylib.Vec2
 @[extern "raylib_DrawTextEx"]
-opaque Raylib.__DrawTextGeneric (text : String) (px : Float) (py : Float) (fontSize : Float) (spacing : Float) (color : Raylib.RGBA) : IO Unit
+opaque Raylib.DrawTextEx (text : String) (px : Float) (py : Float) (fontSize : Float) (spacing : Float) (color : Raylib.RGBA) : IO Unit
+@[extern "raylib_DrawTextPro"]
+opaque Raylib.DrawTextPro (text : String) (px : Float) (py : Float) (ox : Float) (oy : Float) (rotation : Float) (fontSize : Float) (spacing : Float) (color : Raylib.RGBA) : IO Unit
+@[extern "raylib_MeasureText"]
+opaque Raylib.MeasureText (text : String) (fontSize : Float) (spacing : Float): IO Raylib.Vec2
 
 -- util functions
 def Raylib.Draw (clearColor : Raylib.RGBA) (f : Unit -> IO Unit) := do
@@ -69,5 +73,5 @@ def Raylib.Draw (clearColor : Raylib.RGBA) (f : Unit -> IO Unit) := do
   Raylib.EndDrawing
 
 def Raylib.DrawRectangle ( r : Raylib.Rect) ( color : Raylib.RGBA ) : IO Unit := (Raylib.__DrawRectangleGeneric r.x r.y r.w r.h color)
-def Raylib.DrawText (text : String) (pos : Raylib.Vec2) (color : Raylib.RGBA) :=
-  Raylib.__DrawTextGeneric text pos.x pos.y 30 1.0 color
+def Raylib.DrawText (text : String) (pos : Raylib.Vec2) (fontSize : Float) (color : Raylib.RGBA) :=
+  Raylib.DrawTextEx text pos.x pos.y fontSize 1.0 color
