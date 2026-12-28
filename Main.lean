@@ -33,7 +33,6 @@ def processProcessData (ps : Processes) : List Process :=
 
   processes
 
-def sumMems (ps : List Process) : Float := (List.sum (ps.map (fun p => p.totalMemory.toFloat)))
 def calcBounds (pct : Float) (bounds : Raylib.Rect) (isVertical : Bool) : (Raylib.Rect × Raylib.Rect) :=
   match isVertical with
   | true =>
@@ -59,8 +58,8 @@ partial def findBestFontSize (text : String) (fontSize : Float) (bounds : Raylib
   | true => findBestFontSize text (fontSize * 0.9) bounds
   | false => return fontSize
 
-def drawTreeBox (p : Process) (bounds : Raylib.Rect) : IO Unit := do
-    let color : Raylib.RGBA := (hash p.name).toUInt32
+def drawTreeBox (p : T) (fname : T -> String) (bounds : Raylib.Rect) : IO Unit := do
+    let color : Raylib.RGBA := (hash (fname p)).toUInt32
     Raylib.DrawRectangle bounds color
 
     let (rect, flipped) := if bounds.w > bounds.h then (bounds, false) else (bounds.flip, true)
@@ -69,21 +68,22 @@ def drawTreeBox (p : Process) (bounds : Raylib.Rect) : IO Unit := do
       | true => ((bounds.x + bounds.w), bounds.y, 90.0)
       | false => (bounds.x, bounds.y, 0)
 
-    let fontSize <- findBestFontSize p.name 200 rect
-    Raylib.DrawTextPro p.name x y 0 0 rotateDeg fontSize 1.0 Raylib.WHITE
+    let fontSize <- findBestFontSize (fname p) 200 rect
+    Raylib.DrawTextPro (fname p) x y 0 0 rotateDeg fontSize 1.0 Raylib.WHITE
 
-partial def treemapify (processes : List Process) (bounds : Raylib.Rect) (isVertical : Bool) : IO Unit := do
-  match processes with
+def sumMems (ps : List T) (fmap : T -> Float) : Float := (List.sum (ps.map (fun p => fmap p)))
+partial def treemapify (xs : List T) (fmap : T -> Float) (fname : T -> String) (bounds : Raylib.Rect) (isVertical : Bool) : IO Unit := do
+  match xs with
   | [] => pure ()
-  | [p] => drawTreeBox p bounds
+  | [p] => drawTreeBox p fname bounds
   | ps =>
     let (left, right) := ps.splitAt (ps.length / 2)
-    let (leftS, rightS) := (sumMems left, sumMems right)
+    let (leftS, rightS) := (sumMems left fmap, sumMems right fmap)
     let leftPct := leftS / (leftS + rightS)
 
     let (b1, b2) := calcBounds leftPct bounds isVertical
-    treemapify left b1 (not isVertical)
-    treemapify right b2 (not isVertical)
+    treemapify left fmap fname b1 (not isVertical)
+    treemapify right fmap fname b2 (not isVertical)
 
 def main : IO Unit := do
   Raylib.InitWindow WINDOW_DEFAULT_WIDTH WINDOW_DEFAULT_HEIGHT "winproc"
@@ -98,7 +98,7 @@ def main : IO Unit := do
     let bounds := (Raylib.Rect.mk 0 0 screenSize.x screenSize.y)
     Raylib.Draw Raylib.BLACK (
       fun () =>
-        treemapify processes bounds true
+        treemapify processes (fun p => p.totalMemory.toFloat) (fun p => p.name) bounds true
     )
 
   Raylib.CloseWindow
