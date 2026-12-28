@@ -1,8 +1,3 @@
-import Lean
-import Lean.Data.Json
-
-open Lean Json ToJson FromJson
-
 structure Raylib.Vec2 where
   x : Float
   y : Float
@@ -16,10 +11,7 @@ structure Raylib.Rect where
   y : Float
   w : Float
   h : Float
-deriving Repr, ToJson
-
-instance : ToJson UInt32 where
-  toJson n := toJson n.toNat
+deriving Repr
 
 @[export make_rect]
 def makeRect (x : Float) (y : Float) (w : Float) (h : Float) : Raylib.Rect := { x := x, y := y, w := w, h := h}
