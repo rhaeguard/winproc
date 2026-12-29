@@ -53,6 +53,8 @@ opaque Raylib.SetTargetFPS (fps : Int64) : IO Unit
 opaque Raylib.__DrawRectangleGeneric (x : Float) (y : Float) (w : Float) (h : Float) (color : Raylib.RGBA) : IO Unit
 @[extern "raylib_GetMousePosition"]
 opaque Raylib.GetMousePosition : IO Raylib.Vec2
+@[extern "raylib_GetMouseWheelMove"]
+opaque Raylib.GetMouseWheelMove: IO Float
 @[extern "raylib_GetScreenSize"]
 opaque Raylib.GetScreenSize : IO Raylib.Vec2
 @[extern "raylib_DrawTextEx"]

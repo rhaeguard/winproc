@@ -139,3 +139,8 @@ lean_obj_res raylib_GetScreenSize() {
     lean_object* o = make_vec2(GetScreenWidth(), GetScreenHeight());
     return lean_io_result_mk_ok(o);
 }
+
+lean_obj_res raylib_GetMouseWheelMove() {
+    float mv = GetMouseWheelMove();
+    return lean_io_result_mk_ok(lean_box_float(mv));
+}

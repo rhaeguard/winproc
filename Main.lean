@@ -2,7 +2,7 @@ import WinProc.Raylib
 import WinProc.Win32
 import Std.Data.HashMap
 
-def DISPLAYED_PROC_COUNT : UInt32 := 40
+def DISPLAYED_PROC_COUNT_DEFAULT : UInt32 := 40
 def WINDOW_DEFAULT_WIDTH : UInt32 := 800
 def WINDOW_DEFAULT_HEIGHT : UInt32 := 800
 
@@ -12,12 +12,16 @@ structure Process where
   byPids      : List (String × UInt64)
 deriving Repr
 
+structure UIOptions where
+  displayedProcCount : UInt32
+deriving Repr
+
 def toProcess (name : String) (xs : List (String × UInt64 × UInt32)) : Process :=
   let byPids := xs.map (fun (_, mem, pid) => (toString pid, mem))
   let totalMem := List.sum (byPids.map (fun (_, mem) => mem))
   Process.mk name totalMem byPids
 
-def processProcessData (ps : Processes) : List Process :=
+def processProcessData (ps : Processes) (options : UIOptions) : List Process :=
   let processes := (ps.names.zip ps.workingSetSizeBytes)
     |>.zipWith (fun (n, b) p => (n, b, p)) ps.pids
     |>.groupByKey (fun (name, _, _) => name)
@@ -25,7 +29,7 @@ def processProcessData (ps : Processes) : List Process :=
     |>.values
     |>.mergeSort (fun (a b) => a.totalMemory <= b.totalMemory)
     |>.reverse
-    |>.splitAt (DISPLAYED_PROC_COUNT.toNat)
+    |>.splitAt options.displayedProcCount.toNat
     |>.fst
 
   processes
@@ -69,48 +73,48 @@ partial def treemapify (xs : List T) (fmap : T -> Float) (drawBox : T -> Raylib.
     treemapify left fmap drawBox b1 (not isVertical)
     treemapify right fmap drawBox b2 (not isVertical)
 
-def drawPidsBox (pair : String × UInt64) (bounds : Raylib.Rect) : IO Unit := do
+def drawTextInBestFontSize (text : String) (color : Raylib.RGBA) (bounds : Raylib.Rect) : IO Unit := do
+    let (rect, flipped) := if bounds.w > bounds.h then (bounds, false) else (bounds.flip, true)
+
+    let (x, y, rotateDeg) := match flipped with
+      | true => ((bounds.x + bounds.w), bounds.y, 90.0)
+      | false => (bounds.x, bounds.y, 0)
+
+    let fontSize <- findBestFontSize text 200 rect
+    Raylib.DrawTextPro text x y 0 0 rotateDeg fontSize 1.0 color
+
+def drawSubProcesses (pair : String × UInt64) (bounds : Raylib.Rect) : IO Unit := do
     let color : Raylib.RGBA := (hash pair.fst).toUInt32
     Raylib.DrawRectangle bounds (color.alpha 100)
+    drawTextInBestFontSize pair.fst (Raylib.WHITE.alpha 100) bounds
 
-    let (rect, flipped) := if bounds.w > bounds.h then (bounds, false) else (bounds.flip, true)
-
-    let (x, y, rotateDeg) := match flipped with
-      | true => ((bounds.x + bounds.w), bounds.y, 90.0)
-      | false => (bounds.x, bounds.y, 0)
-
-    let fontSize <- findBestFontSize pair.fst 200 rect
-    Raylib.DrawTextPro pair.fst x y 0 0 rotateDeg fontSize 1.0 (Raylib.WHITE.alpha 100)
-
-def drawTreeBox (p : Process) (bounds : Raylib.Rect) : IO Unit := do
+def drawTopLevelProcess (p : Process) (bounds : Raylib.Rect) : IO Unit := do
     let color : Raylib.RGBA := (hash p.name).toUInt32
     Raylib.DrawRectangle bounds color
+    treemapify p.byPids (fun x => x.snd.toFloat) drawSubProcesses bounds true
+    drawTextInBestFontSize p.name Raylib.WHITE bounds
 
-    treemapify p.byPids (fun x => x.snd.toFloat) drawPidsBox bounds true
-
-    let (rect, flipped) := if bounds.w > bounds.h then (bounds, false) else (bounds.flip, true)
-
-    let (x, y, rotateDeg) := match flipped with
-      | true => ((bounds.x + bounds.w), bounds.y, 90.0)
-      | false => (bounds.x, bounds.y, 0)
-
-    let fontSize <- findBestFontSize p.name 200 rect
-    Raylib.DrawTextPro p.name x y 0 0 rotateDeg fontSize 1.0 Raylib.WHITE
+def Int32.clamp (v : Int32) (lo hi : Int32) : UInt32 := (min hi (max lo v)).toUInt32
 
 def main : IO Unit := do
   Raylib.InitWindow WINDOW_DEFAULT_WIDTH WINDOW_DEFAULT_HEIGHT "winproc"
 
   Raylib.SetTargetFPS 10
-  -- TODO: wheel scroll to increase/decrease the count of processes
+  let mut options := UIOptions.mk DISPLAYED_PROC_COUNT_DEFAULT
+
   while (not (<- Raylib.WindowShouldClose)) do
+    let wheelMove <- Raylib.GetMouseWheelMove
+    let procCount := (options.displayedProcCount.toInt32 + wheelMove.toInt32).clamp 3 400
+    options := UIOptions.mk procCount
+
     let screenSize <- Raylib.GetScreenSize
     let ps <- Win32.GetAllProcesses
-    let processes := processProcessData ps
+    let processes := processProcessData ps options
 
     let bounds := (Raylib.Rect.mk 0 0 screenSize.x screenSize.y)
     Raylib.Draw Raylib.BLACK (
       fun () =>
-        treemapify processes (fun p => p.totalMemory.toFloat) drawTreeBox bounds true
+        treemapify processes (fun p => p.totalMemory.toFloat) drawTopLevelProcess bounds true
     )
 
   Raylib.CloseWindow
