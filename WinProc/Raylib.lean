@@ -55,6 +55,10 @@ opaque Raylib.__DrawRectangleGeneric (x : Float) (y : Float) (w : Float) (h : Fl
 opaque Raylib.GetMousePosition : IO Raylib.Vec2
 @[extern "raylib_GetMouseWheelMove"]
 opaque Raylib.GetMouseWheelMove: IO Float
+@[extern "raylib_IsKeyReleased"]
+opaque Raylib.IsKeyReleased (keyCode : UInt16): IO Bool
+@[extern "raylib_IsMouseButtonReleased"]
+opaque Raylib.IsMouseButtonReleased (keyCode : UInt16): IO Bool
 @[extern "raylib_GetScreenSize"]
 opaque Raylib.GetScreenSize : IO Raylib.Vec2
 @[extern "raylib_DrawTextEx"]
@@ -63,6 +67,8 @@ opaque Raylib.DrawTextEx (text : String) (px : Float) (py : Float) (fontSize : F
 opaque Raylib.DrawTextPro (text : String) (px : Float) (py : Float) (ox : Float) (oy : Float) (rotation : Float) (fontSize : Float) (spacing : Float) (color : Raylib.RGBA) : IO Unit
 @[extern "raylib_MeasureText"]
 opaque Raylib.MeasureText (text : String) (fontSize : Float) (spacing : Float): IO Raylib.Vec2
+@[extern "raylib_GetFrameTime"]
+opaque Raylib.GetDeltaTime: IO Float
 
 -- util functions
 def Raylib.Draw (clearColor : Raylib.RGBA) (f : Unit -> IO Unit) := do

@@ -144,3 +144,18 @@ lean_obj_res raylib_GetMouseWheelMove() {
     float mv = GetMouseWheelMove();
     return lean_io_result_mk_ok(lean_box_float(mv));
 }
+
+lean_obj_res raylib_IsKeyReleased(uint16_t keyCode) {
+    bool result = IsKeyReleased(keyCode);
+    return lean_io_result_mk_ok(lean_box(result));
+}
+
+lean_obj_res raylib_IsMouseButtonReleased(uint16_t keyCode) {
+    bool result = IsMouseButtonReleased(keyCode);
+    return lean_io_result_mk_ok(lean_box(result));
+}
+
+lean_obj_res raylib_GetFrameTime() {
+    float dt = GetFrameTime();
+    return lean_io_result_mk_ok(lean_box_float(dt));
+}
